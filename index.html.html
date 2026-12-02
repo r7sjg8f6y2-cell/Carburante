@@ -1,0 +1,1872 @@
+<!DOCTYPE html>
+<html lang="it" class="antialiased">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#0f172a" id="meta-theme-color">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Carburante">
+    <meta name="description" content="Traccia facilmente i rifornimenti, i consumi e le spese delle auto di famiglia.">
+    <title>Carburante Famiglia — Gestione Rifornimenti</title>
+
+    <!-- Manifest PWA Inline generato dinamicamente via script e linkato -->
+    <link rel="manifest" id="pwa-manifest">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%232563eb'/%3E%3Cpath d='M32 26h26a6 6 0 0 1 6 6v42H26V32a6 6 0 0 1 6-6zm32 14h6a4 4 0 0 1 4 4v18a4 4 0 0 0 8 0V42l-7-7' fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='34' y='34' width='22' height='14' rx='2' fill='white'/%3E%3C/svg%3E">
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Chart.js per i grafici statistici -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <!-- Lucide Icons per icone pulite stile Android Material -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans select-none transition-colors duration-200 pb-24">
+
+    <!-- Contenitore Principale Centrato per Mobile & Tablet -->
+    <div class="max-w-lg mx-auto min-h-screen flex flex-col relative">
+
+        <!-- TOP APP BAR (Sticky, Android Material 3 style) -->
+        <header class="sticky top-0 z-30 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800/80 px-4 pt-3 pb-2.5">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-2xl bg-blue-600 text-white flex items-center justify-center shadow-sm shadow-blue-600/30">
+                        <i data-lucide="fuel" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-base font-bold tracking-tight leading-tight">Carburante</h1>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium" id="header-subtitle">Famiglia & Consumi</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <!-- Pulsante Installazione PWA (visibile se installabile o info) -->
+                    <button id="btn-pwa-install" onclick="handlePwaPrompt()" title="Installa App su Android"
+                        class="p-2.5 rounded-full text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition active:scale-95">
+                        <i data-lucide="smartphone" class="w-4 h-4"></i>
+                    </button>
+
+                    <!-- Toggle Tema Chiaro / Scuro -->
+                    <button id="btn-theme-toggle" onclick="toggleTheme()" title="Cambia tema"
+                        class="p-2.5 rounded-full text-slate-600 dark:text-slate-300 bg-slate-200/70 dark:bg-slate-800 hover:bg-slate-300/70 dark:hover:bg-slate-700 transition active:scale-95">
+                        <i data-lucide="moon" id="icon-theme" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- SELETTORE RAPIDO AUTO (Chip orizzontali scorrevoli) -->
+            <div id="car-filter-bar" class="flex items-center gap-2 overflow-x-auto pt-3 pb-1 no-scrollbar">
+                <!-- Popolato dinamicamente via JS -->
+            </div>
+        </header>
+
+        <!-- BANNER DISCRETO PWA ANDROID -->
+        <div id="pwa-banner" class="hidden mx-4 mt-3 p-3.5 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-start gap-2.5">
+                    <div class="p-2 bg-white/15 rounded-xl mt-0.5">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-bold">Installa su Android</p>
+                        <p class="text-[11px] text-blue-100 leading-relaxed mt-0.5" id="pwa-banner-text">
+                            Aggiungi l'app alla schermata Home per usarla a schermo intero come un'app nativa.
+                        </p>
+                    </div>
+                </div>
+                <button onclick="dismissPwaBanner()" class="p-1 text-white/80 hover:text-white rounded-lg">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="mt-2.5 flex justify-end gap-2" id="pwa-banner-actions">
+                <button onclick="triggerNativeInstall()" id="btn-native-install" class="hidden px-3 py-1.5 bg-white text-blue-700 text-xs font-bold rounded-xl shadow-sm active:scale-95">
+                    Installa Ora
+                </button>
+            </div>
+        </div>
+
+        <!-- AREA CONTENUTI DINAMICA (TAB VIEWS) -->
+        <main class="flex-1 px-4 pt-3 pb-8">
+
+            <!-- ==========================================
+                 TAB 1: RIFORNIMENTI (STORICO & RIEPILOGO)
+            =========================================== -->
+            <section id="view-refuels" class="space-y-4">
+                <!-- Mini Card Riepilogo Rapido -->
+                <div id="quick-summary-card" class="grid grid-cols-3 gap-2.5">
+                    <!-- Popolato via JS -->
+                </div>
+
+                <!-- Intestazione Lista -->
+                <div class="flex items-center justify-between pt-1">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Storico Rifornimenti
+                    </h2>
+                    <span id="refuels-count-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                        0 voci
+                    </span>
+                </div>
+
+                <!-- Lista Card Rifornimenti -->
+                <div id="refuels-list" class="space-y-3">
+                    <!-- Popolato via JS -->
+                </div>
+            </section>
+
+            <!-- ==========================================
+                 TAB 2: STATISTICHE & GRAFICI
+            =========================================== -->
+            <section id="view-stats" class="hidden space-y-4">
+                <!-- Filtri Periodo -->
+                <div class="bg-white dark:bg-slate-900 p-3 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                            <i data-lucide="calendar" class="w-3.5 h-3.5 text-blue-600"></i> Periodo di analisi
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-5 gap-1.5" id="period-buttons">
+                        <button data-period="30d" onclick="setStatsPeriod('30d')" class="period-btn py-2 px-1 rounded-xl text-[11px] font-semibold transition">30 gg</button>
+                        <button data-period="3m" onclick="setStatsPeriod('3m')" class="period-btn py-2 px-1 rounded-xl text-[11px] font-semibold transition">3 mesi</button>
+                        <button data-period="year" onclick="setStatsPeriod('year')" class="period-btn py-2 px-1 rounded-xl text-[11px] font-semibold transition">Anno</button>
+                        <button data-period="all" onclick="setStatsPeriod('all')" class="period-btn py-2 px-1 rounded-xl text-[11px] font-semibold transition">Tutto</button>
+                        <button data-period="custom" onclick="setStatsPeriod('custom')" class="period-btn py-2 px-1 rounded-xl text-[11px] font-semibold transition">Date</button>
+                    </div>
+
+                    <!-- Date personalizzate (nascoste di default) -->
+                    <div id="custom-date-range" class="hidden grid-cols-2 gap-2 pt-1">
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-1">Dal</label>
+                            <input type="date" id="stats-date-from" onchange="renderStats()"
+                                class="w-full px-2.5 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-1">Al</label>
+                            <input type="date" id="stats-date-to" onchange="renderStats()"
+                                class="w-full px-2.5 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Griglia KPI Principali -->
+                <div id="stats-kpi-grid" class="grid grid-cols-2 gap-3">
+                    <!-- Popolato via JS -->
+                </div>
+
+                <!-- Grafico 1: Consumo Medio (km/L) nel tempo -->
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <h3 class="text-sm font-bold">Consumo nel tempo</h3>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Efficienza media (km/L o km/kg)</p>
+                        </div>
+                        <span class="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">
+                            <i data-lucide="gauge" class="w-4 h-4"></i>
+                        </span>
+                    </div>
+                    <div class="relative h-52 w-full">
+                        <canvas id="chart-consumption"></canvas>
+                    </div>
+                </div>
+
+                <!-- Grafico 2: Spesa Mensile -->
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <h3 class="text-sm font-bold">Spesa Mensile</h3>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Totale speso per mese (€)</p>
+                        </div>
+                        <span class="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400">
+                            <i data-lucide="euro" class="w-4 h-4"></i>
+                        </span>
+                    </div>
+                    <div class="relative h-52 w-full">
+                        <canvas id="chart-monthly-spend"></canvas>
+                    </div>
+                </div>
+
+                <!-- Grafico 3: Prezzo al Litro -->
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <h3 class="text-sm font-bold">Andamento Prezzo</h3>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Prezzo unitario (€/L o €/kg)</p>
+                        </div>
+                        <span class="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400">
+                            <i data-lucide="trending-up" class="w-4 h-4"></i>
+                        </span>
+                    </div>
+                    <div class="relative h-52 w-full">
+                        <canvas id="chart-fuel-price"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==========================================
+                 TAB 3: AUTO & DATI (GARAGE & BACKUP)
+            =========================================== -->
+            <section id="view-cars" class="hidden space-y-5">
+                <!-- Sezione Garage Auto -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Le Auto di Famiglia
+                        </h2>
+                        <button onclick="openCarModal()"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm shadow-blue-600/25 active:scale-95 transition">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Nuova Auto
+                        </button>
+                    </div>
+
+                    <div id="cars-list" class="space-y-3">
+                        <!-- Popolato via JS -->
+                    </div>
+                </div>
+
+                <!-- Sezione Backup, Esportazione e Dati Demo -->
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3.5">
+                    <div>
+                        <h3 class="text-sm font-bold flex items-center gap-2">
+                            <i data-lucide="database" class="w-4 h-4 text-blue-600"></i> Gestione Dati & Backup
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            I dati sono salvati localmente sul tuo telefono. Esportali per fare un backup o aprirli in Excel.
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button onclick="exportJSON()"
+                            class="flex items-center justify-center gap-2 p-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold transition active:scale-95">
+                            <i data-lucide="download" class="w-4 h-4 text-blue-600"></i> Backup JSON
+                        </button>
+
+                        <label class="flex items-center justify-center gap-2 p-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold transition active:scale-95 cursor-pointer">
+                            <i data-lucide="upload" class="w-4 h-4 text-emerald-600"></i> Ripristina JSON
+                            <input type="file" id="import-json-input" accept=".json" onchange="importJSON(event)" class="hidden">
+                        </label>
+                    </div>
+
+                    <button onclick="exportCSV()"
+                        class="w-full flex items-center justify-center gap-2 p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-xs font-bold transition active:scale-95">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Esporta Storico in CSV (Excel)
+                    </button>
+
+                    <div class="pt-2 border-t border-slate-200/80 dark:border-slate-800 flex flex-col gap-2">
+                        <button onclick="askResetDemoData()"
+                            class="w-full flex items-center justify-center gap-2 p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-950/70 text-xs font-bold transition active:scale-95">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i> Svuota dati demo / Azzera tutto
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- FLOATING ACTION BUTTON (FAB) ANDROID MATERIAL 3 -->
+        <button onclick="openRefuelModal()" id="fab-add-refuel" aria-label="Aggiungi rifornimento"
+            class="fixed bottom-20 right-4 sm:right-[calc(50%-240px)] z-30 flex items-center gap-2 pl-4 pr-5 py-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-lg shadow-blue-600/35 active:scale-95 transition-all">
+            <i data-lucide="plus" class="w-5 h-5 stroke-[2.5]"></i>
+            <span>Rifornimento</span>
+        </button>
+
+        <!-- BOTTOM NAVIGATION BAR (ANDROID MATERIAL 3) -->
+        <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800">
+            <div class="max-w-lg mx-auto grid grid-cols-3 h-16 px-2">
+                <button onclick="switchTab('refuels')" id="nav-refuels"
+                    class="nav-btn flex flex-col items-center justify-center gap-1 text-blue-600 dark:text-blue-400">
+                    <div class="nav-pill px-4 py-1 rounded-full bg-blue-100 dark:bg-blue-950/80 transition-colors">
+                        <i data-lucide="list-ordered" class="w-5 h-5"></i>
+                    </div>
+                    <span class="text-[11px] font-bold">Rifornimenti</span>
+                </button>
+
+                <button onclick="switchTab('stats')" id="nav-stats"
+                    class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400">
+                    <div class="nav-pill px-4 py-1 rounded-full transition-colors">
+                        <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                    </div>
+                    <span class="text-[11px] font-semibold">Statistiche</span>
+                </button>
+
+                <button onclick="switchTab('cars')" id="nav-cars"
+                    class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400">
+                    <div class="nav-pill px-4 py-1 rounded-full transition-colors">
+                        <i data-lucide="car" class="w-5 h-5"></i>
+                    </div>
+                    <span class="text-[11px] font-semibold">Auto & Dati</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- ==========================================================
+         BOTTOM SHEET MODAL: AGGIUNGI / MODIFICA RIFORNIMENTO
+    =========================================================== -->
+    <div id="modal-refuel" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity" onclick="closeRefuelModal()"></div>
+        <div class="absolute bottom-0 left-0 right-0 max-w-lg mx-auto bg-white dark:bg-slate-900 rounded-t-3xl shadow-2xl border-t border-slate-200 dark:border-slate-800 max-h-[92vh] overflow-y-auto p-5 pb-8 animate-slide-up">
+            <!-- Handle pill -->
+            <div class="w-10 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mb-4"></div>
+
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="modal-refuel-title" class="text-lg font-extrabold tracking-tight">Nuovo Rifornimento</h3>
+                <button onclick="closeRefuelModal()" class="p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="form-refuel" onsubmit="saveRefuel(event)" class="space-y-4">
+                <input type="hidden" id="refuel-id">
+
+                <!-- Selezione Auto & Data -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">Automobile</label>
+                        <select id="refuel-car" onchange="onRefuelCarChange()" required
+                            class="w-full px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">Data</label>
+                        <input type="date" id="refuel-date" required
+                            class="w-full px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <!-- Tipo Carburante & Chilometri -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">Carburante</label>
+                        <select id="refuel-fuel" onchange="updateUnitLabels()" required
+                            class="w-full px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="Benzina">Benzina</option>
+                            <option value="Diesel">Diesel</option>
+                            <option value="GPL">GPL</option>
+                            <option value="Metano">Metano</option>
+                            <option value="Elettrico">Elettrico (kWh)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="text-xs font-bold text-slate-600 dark:text-slate-300">Km attuali</label>
+                            <span id="last-km-hint" class="text-[10px] font-bold text-blue-600 dark:text-blue-400"></span>
+                        </div>
+                        <input type="number" id="refuel-km" inputmode="numeric" step="1" min="0" placeholder="Es. 84520" required
+                            class="w-full px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <!-- BOX CALCOLO AUTOMATICO BIDIREZIONALE -->
+                <div class="p-4 rounded-3xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-800/50 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-blue-700 dark:text-blue-300 flex items-center gap-1.5">
+                            <i data-lucide="calculator" class="w-3.5 h-3.5"></i> Inserisci 2 valori, il 3° si calcola da solo
+                        </span>
+                        <button type="button" onclick="clearCalcFields()" class="text-[11px] font-bold text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 underline">
+                            Pulisci
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <!-- Prezzo unitario -->
+                        <div>
+                            <label id="label-price" class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Prezzo (€/L)</label>
+                            <input type="number" id="refuel-price" inputmode="decimal" step="0.001" min="0.001" placeholder="1.789"
+                                oninput="handleSmartCalc('price')" required
+                                class="w-full px-3 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-bold text-center focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+
+                        <!-- Quantità -->
+                        <div>
+                            <label id="label-qty" class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Litri (L)</label>
+                            <input type="number" id="refuel-qty" inputmode="decimal" step="0.01" min="0.01" placeholder="35.00"
+                                oninput="handleSmartCalc('qty')" required
+                                class="w-full px-3 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-bold text-center focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+
+                        <!-- Spesa Totale -->
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Totale (€)</label>
+                            <input type="number" id="refuel-total" inputmode="decimal" step="0.01" min="0.01" placeholder="62.62"
+                                oninput="handleSmartCalc('total')" required
+                                class="w-full px-3 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-extrabold text-blue-600 dark:text-blue-400 text-center focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Toggle Pieno Completo -->
+                <label class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800/80 cursor-pointer">
+                    <div class="pr-3">
+                        <span class="block text-xs font-bold">Pieno completo</span>
+                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">
+                            Attiva se hai riempito il serbatoio fino all'orlo (calcolo km/L esatto)
+                        </span>
+                    </div>
+                    <div class="relative inline-flex items-center">
+                        <input type="checkbox" id="refuel-full" checked class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                    </div>
+                </label>
+
+                <!-- Note Opzionali -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">Note (opzionale)</label>
+                    <input type="text" id="refuel-notes" placeholder="Es. Distributore Eni, viaggio autostrada..."
+                        class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <!-- Pulsante Salva -->
+                <button type="submit"
+                    class="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-600/25 active:scale-98 transition">
+                    Salva Rifornimento
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==========================================================
+         BOTTOM SHEET MODAL: AGGIUNGI / MODIFICA AUTO
+    =========================================================== -->
+    <div id="modal-car" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-slate-950/60 backdrop-blur-xs" onclick="closeCarModal()"></div>
+        <div class="absolute bottom-0 left-0 right-0 max-w-lg mx-auto bg-white dark:bg-slate-900 rounded-t-3xl shadow-2xl border-t border-slate-200 dark:border-slate-800 p-5 pb-8">
+            <div class="w-10 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mb-4"></div>
+
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="modal-car-title" class="text-lg font-extrabold tracking-tight">Nuova Automobile</h3>
+                <button onclick="closeCarModal()" class="p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="form-car" onsubmit="saveCar(event)" class="space-y-4">
+                <input type="hidden" id="car-id">
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">Nome o Modello Auto *</label>
+                    <input type="text" id="car-name" placeholder="Es. Fiat Panda, Yaris Hybrid..." required
+                        class="w-full px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">Targa (opzionale)</label>
+                        <input type="text" id="car-plate" placeholder="Es. GH 123 AB" maxlength="12"
+                            class="w-full px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">Carburante Predefinito</label>
+                        <select id="car-fuel" required
+                            class="w-full px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="Benzina">Benzina</option>
+                            <option value="Diesel">Diesel</option>
+                            <option value="GPL">GPL</option>
+                            <option value="Metano">Metano</option>
+                            <option value="Elettrico">Elettrico (kWh)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-2">Colore Identificativo</label>
+                    <div class="flex items-center gap-3" id="car-color-picker">
+                        <!-- Popolato via JS -->
+                    </div>
+                    <input type="hidden" id="car-color" value="#2563eb">
+                </div>
+
+                <button type="submit"
+                    class="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-600/25 active:scale-98 transition">
+                    Salva Automobile
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==========================================================
+         CUSTOM MESSAGE / CONFIRMATION MODAL (Sostituisce alert/confirm)
+    =========================================================== -->
+    <div id="modal-dialog" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-950/60 backdrop-blur-xs" onclick="closeDialog()"></div>
+        <div class="relative bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+            <h4 id="dialog-title" class="text-base font-extrabold">Conferma</h4>
+            <p id="dialog-message" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+            <div class="flex justify-end gap-2 pt-1" id="dialog-actions"></div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICA RAPIDA -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold shadow-xl transition-all">
+        Messaggio
+    </div>
+
+    <!-- ==========================================================
+         LOGICA APPLICATIVA JAVASCRIPT
+    =========================================================== -->
+    <script>
+        /* =========================================================
+           1. STATO GLOBALE E CONFIGURAZIONE PWA
+        ========================================================= */
+        const STORAGE_KEY = 'carburante_famiglia_v1';
+        const CAR_COLORS = ['#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#06b6d4'];
+
+        let appState = {
+            cars: [],
+            refuels: [],
+            selectedCarId: 'all', // 'all' oppure ID auto
+            currentTab: 'refuels',
+            statsPeriod: 'all',   // '30d', '3m', 'year', 'all', 'custom'
+            theme: 'system',
+            pwaBannerDismissed: false
+        };
+
+        // Variabili per il calcolo bidirezionale intelligente
+        let editedFieldsOrder = []; // Traccia gli ultimi 2 campi modificati manualmente tra ['price', 'qty', 'total']
+        let isAutoCalculating = false;
+
+        // Istanze Chart.js
+        let chartConsumptionInstance = null;
+        let chartMonthlyInstance = null;
+        let chartPriceInstance = null;
+
+        // Evento installazione PWA Android (beforeinstallprompt)
+        let deferredPrompt = null;
+
+        /**
+         * Genera e collega dinamicamente il Web App Manifest inline per Android
+         */
+        function setupInlineManifest() {
+            const manifest = {
+                name: "Carburante Famiglia",
+                short_name: "Carburante",
+                description: "Traccia facilmente i rifornimenti e i consumi delle auto di famiglia",
+                start_url: ".",
+                display: "standalone",
+                background_color: "#0f172a",
+                theme_color: "#2563eb",
+                orientation: "portrait",
+                icons: [
+                    {
+                        src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%232563eb'/%3E%3Cpath d='M165 130h130a30 30 0 0 1 30 30v215H135V160a30 30 0 0 1 30-30zm160 72h30a20 20 0 0 1 20 20v92a20 20 0 0 0 40 0V212l-36-36' fill='none' stroke='white' stroke-width='30' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='175' y='175' width='110' height='70' rx='12' fill='white'/%3E%3C/svg%3E",
+                        sizes: "512x512",
+                        type: "image/svg+xml",
+                        purpose: "any maskable"
+                    }
+                ]
+            };
+            const stringManifest = JSON.stringify(manifest);
+            const blob = new Blob([stringManifest], { type: 'application/manifest+json' });
+            const manifestURL = URL.createObjectURL(blob);
+            document.getElementById('pwa-manifest').setAttribute('href', manifestURL);
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('btn-native-install').classList.remove('hidden');
+            if (!appState.pwaBannerDismissed) {
+                document.getElementById('pwa-banner').classList.remove('hidden');
+            }
+        });
+
+        function handlePwaPrompt() {
+            if (deferredPrompt) {
+                triggerNativeInstall();
+            } else {
+                showDialog(
+                    'Installa App su Android',
+                    'Per installare "Carburante Famiglia" sul tuo smartphone Android come app nativa:\n\n1. Tocca il menu con i tre puntini (⋮) in alto a destra nel browser Chrome.\n2. Seleziona "Aggiungi a schermata Home" o "Installa app".',
+                    [{ label: 'Ho capito', primary: true, action: closeDialog }]
+                );
+            }
+        }
+
+        async function triggerNativeInstall() {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            if (outcome === 'accepted') {
+                showToast('Installazione avviata!');
+                document.getElementById('pwa-banner').classList.add('hidden');
+            }
+            deferredPrompt = null;
+        }
+
+        function dismissPwaBanner() {
+            appState.pwaBannerDismissed = true;
+            saveState();
+            document.getElementById('pwa-banner').classList.add('hidden');
+        }
+
+        /* =========================================================
+           2. PERSISTENZA & DATI DEMO INIZIALI
+        ========================================================= */
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    appState = { ...appState, ...parsed };
+                } else {
+                    populateDemoData();
+                }
+            } catch (e) {
+                console.error('Errore lettura localStorage:', e);
+                populateDemoData();
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.error('Errore salvataggio localStorage:', e);
+                showToast('Errore nel salvataggio locale');
+            }
+        }
+
+        /**
+         * Popola l'app al primo avvio con 2 auto di famiglia e 8 rifornimenti realistici
+         */
+        function populateDemoData() {
+            const today = new Date();
+            const daysAgo = (d) => {
+                const dt = new Date(today);
+                dt.setDate(dt.getDate() - d);
+                return dt.toISOString().split('T')[0];
+            };
+
+            appState.cars = [
+                {
+                    id: 'car-1',
+                    name: 'Fiat Panda Cross',
+                    plate: 'GH 412 KL',
+                    defaultFuel: 'Benzina',
+                    color: '#2563eb'
+                },
+                {
+                    id: 'car-2',
+                    name: 'VW Tiguan TDI',
+                    plate: 'FM 890 RT',
+                    defaultFuel: 'Diesel',
+                    color: '#10b981'
+                }
+            ];
+
+            appState.refuels = [
+                // Auto 1: Fiat Panda (Benzina)
+                { id: 'ref-1', carId: 'car-1', date: daysAgo(78), fuelType: 'Benzina', km: 41200, pricePerUnit: 1.819, quantity: 31.50, totalCost: 57.30, isFull: true, notes: 'Pieno partenza' },
+                { id: 'ref-2', carId: 'car-1', date: daysAgo(54), fuelType: 'Benzina', km: 41760, pricePerUnit: 1.799, quantity: 32.10, totalCost: 57.75, isFull: true, notes: 'Uso urbano' },
+                { id: 'ref-3', carId: 'car-1', date: daysAgo(29), fuelType: 'Benzina', km: 42350, pricePerUnit: 1.769, quantity: 33.40, totalCost: 59.08, isFull: true, notes: 'Gita fuori porta' },
+                { id: 'ref-4', carId: 'car-1', date: daysAgo(6),  fuelType: 'Benzina', km: 42915, pricePerUnit: 1.785, quantity: 31.80, totalCost: 56.76, isFull: true, notes: 'Self service' },
+
+                // Auto 2: VW Tiguan (Diesel)
+                { id: 'ref-5', carId: 'car-2', date: daysAgo(85), fuelType: 'Diesel', km: 96400, pricePerUnit: 1.719, quantity: 48.00, totalCost: 82.51, isFull: true, notes: 'Autostrada' },
+                { id: 'ref-6', carId: 'car-2', date: daysAgo(58), fuelType: 'Diesel', km: 97210, pricePerUnit: 1.689, quantity: 47.50, totalCost: 80.23, isFull: true, notes: '' },
+                { id: 'ref-7', carId: 'car-2', date: daysAgo(32), fuelType: 'Diesel', km: 97720, pricePerUnit: 1.675, quantity: 20.00, totalCost: 33.50, isFull: false, notes: 'Rabbocco veloce' },
+                { id: 'ref-8', carId: 'car-2', date: daysAgo(11), fuelType: 'Diesel', km: 98380, pricePerUnit: 1.695, quantity: 46.20, totalCost: 78.31, isFull: true, notes: 'Pieno completo' }
+            ];
+
+            appState.selectedCarId = 'all';
+            saveState();
+        }
+
+        /* =========================================================
+           3. GESTIONE TEMA CHIARO / SCURO
+        ========================================================= */
+        function applyTheme() {
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const isDark = appState.theme === 'dark' || (appState.theme === 'system' && prefersDark);
+
+            document.documentElement.classList.toggle('dark', isDark);
+            document.getElementById('meta-theme-color').setAttribute('content', isDark ? '#020617' : '#f8fafc');
+
+            const iconEl = document.getElementById('icon-theme');
+            if (iconEl) {
+                iconEl.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+                lucide.createIcons();
+            }
+        }
+
+        function toggleTheme() {
+            const isCurrentlyDark = document.documentElement.classList.contains('dark');
+            appState.theme = isCurrentlyDark ? 'light' : 'dark';
+            saveState();
+            applyTheme();
+            if (appState.currentTab === 'stats') {
+                renderStats();
+            }
+        }
+
+        /* =========================================================
+           4. NAVIGAZIONE TAB & SELETTORE RAPIDO AUTO
+        ========================================================= */
+        function switchTab(tabName) {
+            appState.currentTab = tabName;
+
+            // Nascondi/mostra sezioni
+            ['refuels', 'stats', 'cars'].forEach(t => {
+                const sec = document.getElementById(`view-${t}`);
+                const btn = document.getElementById(`nav-${t}`);
+                const pill = btn.querySelector('.nav-pill');
+                const label = btn.querySelector('span');
+
+                if (t === tabName) {
+                    sec.classList.remove('hidden');
+                    btn.classList.remove('text-slate-500', 'dark:text-slate-400');
+                    btn.classList.add('text-blue-600', 'dark:text-blue-400');
+                    pill.classList.add('bg-blue-100', 'dark:bg-blue-950/80');
+                    label.classList.replace('font-semibold', 'font-bold');
+                } else {
+                    sec.classList.add('hidden');
+                    btn.classList.add('text-slate-500', 'dark:text-slate-400');
+                    btn.classList.remove('text-blue-600', 'dark:text-blue-400');
+                    pill.classList.remove('bg-blue-100', 'dark:bg-blue-950/80');
+                    label.classList.replace('font-bold', 'font-semibold');
+                }
+            });
+
+            // Mostra la barra filtro auto su Rifornimenti e Statistiche
+            const filterBar = document.getElementById('car-filter-bar');
+            filterBar.classList.toggle('hidden', tabName === 'cars');
+
+            // Mostra il FAB su Rifornimenti
+            const fab = document.getElementById('fab-add-refuel');
+            fab.classList.toggle('hidden', tabName === 'cars');
+
+            if (tabName === 'refuels') renderRefuelsView();
+            if (tabName === 'stats') renderStats();
+            if (tabName === 'cars') renderCarsView();
+        }
+
+        function selectCarFilter(carId) {
+            appState.selectedCarId = carId;
+            saveState();
+            renderCarFilterBar();
+            if (appState.currentTab === 'refuels') renderRefuelsView();
+            if (appState.currentTab === 'stats') renderStats();
+        }
+
+        function renderCarFilterBar() {
+            const container = document.getElementById('car-filter-bar');
+            if (!container) return;
+
+            const isAll = appState.selectedCarId === 'all';
+            let html = `
+                <button onclick="selectCarFilter('all')"
+                    class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1.5 border ${
+                        isAll
+                        ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 dark:border-white shadow-xs'
+                        : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
+                    }">
+                    <span>Tutte le auto</span>
+                </button>
+            `;
+
+            appState.cars.forEach(car => {
+                const active = appState.selectedCarId === car.id;
+                html += `
+                    <button onclick="selectCarFilter('${car.id}')"
+                        class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1.5 border ${
+                            active
+                            ? 'text-white border-transparent shadow-xs'
+                            : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800'
+                        }"
+                        style="${active ? `background-color: ${car.color};` : ''}">
+                        <span class="w-2 h-2 rounded-full" style="background-color: ${active ? '#ffffff' : car.color}"></span>
+                        <span>${escapeHtml(car.name)}</span>
+                    </button>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        /* =========================================================
+           5. MOTORE DI CALCOLO CONSUMI (KM/L & L/100KM)
+        ========================================================= */
+        /**
+         * Calcola i consumi per ogni rifornimento raggruppando per auto e ordinando per km/data.
+         * Gestisce anche i rabbocchi parziali (isFull = false) accumulando i litri e i km
+         * fino al pieno completo successivo (isFull = true).
+         */
+        function computeRefuelMetrics() {
+            const metricsById = {};
+
+            appState.cars.forEach(car => {
+                // Ordina i rifornimenti dell'auto in ordine cronologico / chilometrico crescente
+                const carRefuels = appState.refuels
+                    .filter(r => r.carId === car.id)
+                    .sort((a, b) => {
+                        if (a.km !== b.km) return a.km - b.km;
+                        return a.date.localeCompare(b.date);
+                    });
+
+                let lastFullRefuel = null;
+                let accumulatedQty = 0;
+
+                carRefuels.forEach((ref, idx) => {
+                    const prevRef = idx > 0 ? carRefuels[idx - 1] : null;
+                    const deltaKmFromPrev = prevRef ? Math.max(0, ref.km - prevRef.km) : 0;
+
+                    let kmPerUnit = null;
+                    let unitPer100Km = null;
+                    let cycleKm = 0;
+                    let cycleQty = 0;
+
+                    if (lastFullRefuel === null) {
+                        // Primo pieno di riferimento
+                        if (ref.isFull) {
+                            lastFullRefuel = ref;
+                            accumulatedQty = 0;
+                        }
+                    } else {
+                        accumulatedQty += Number(ref.quantity);
+                        if (ref.isFull) {
+                            cycleKm = ref.km - lastFullRefuel.km;
+                            cycleQty = accumulatedQty;
+                            if (cycleKm > 0 && cycleQty > 0) {
+                                kmPerUnit = cycleKm / cycleQty;
+                                unitPer100Km = (cycleQty / cycleKm) * 100;
+                            }
+                            // Reset ciclo al nuovo pieno completo
+                            lastFullRefuel = ref;
+                            accumulatedQty = 0;
+                        }
+                    }
+
+                    metricsById[ref.id] = {
+                        deltaKmFromPrev,
+                        kmPerUnit,
+                        unitPer100Km,
+                        cycleKm,
+                        cycleQty
+                    };
+                });
+            });
+
+            return metricsById;
+        }
+
+        function getUnitLabel(fuelType) {
+            if (fuelType === 'Metano') return 'kg';
+            if (fuelType === 'Elettrico') return 'kWh';
+            return 'L';
+        }
+
+        /* =========================================================
+           6. RENDERING TAB 1: STORICO RIFORNIMENTI
+        ========================================================= */
+        function renderRefuelsView() {
+            const metricsMap = computeRefuelMetrics();
+
+            // Filtra per auto selezionata
+            let filtered = appState.refuels.filter(r =>
+                appState.selectedCarId === 'all' || r.carId === appState.selectedCarId
+            );
+
+            // Ordina dal più recente al meno recente
+            filtered.sort((a, b) => {
+                if (b.date !== a.date) return b.date.localeCompare(a.date);
+                return b.km - a.km;
+            });
+
+            // Aggiorna badge conteggio
+            document.getElementById('refuels-count-badge').textContent = `${filtered.length} ${filtered.length === 1 ? 'rifornimento' : 'rifornimenti'}`;
+
+            // Calcola mini card riepilogo rapido
+            const totalSpent = filtered.reduce((sum, r) => sum + Number(r.totalCost), 0);
+            const validConsumptions = filtered
+                .map(r => metricsMap[r.id]?.kmPerUnit)
+                .filter(v => v !== null && v !== undefined && !isNaN(v));
+
+            const avgKmL = validConsumptions.length > 0
+                ? (validConsumptions.reduce((a, b) => a + b, 0) / validConsumptions.length)
+                : null;
+
+            const lastRefuel = filtered[0];
+            const lastUnit = lastRefuel ? getUnitLabel(lastRefuel.fuelType) : 'L';
+
+            document.getElementById('quick-summary-card').innerHTML = `
+                <div class="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
+                    <span class="block text-[10px] font-bold uppercase text-slate-400">Spesa Totale</span>
+                    <span class="block text-sm font-extrabold mt-0.5 text-slate-900 dark:text-white">€ ${totalSpent.toFixed(2)}</span>
+                </div>
+                <div class="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
+                    <span class="block text-[10px] font-bold uppercase text-slate-400">Consumo Medio</span>
+                    <span class="block text-sm font-extrabold mt-0.5 text-emerald-600 dark:text-emerald-400">
+                        ${avgKmL ? `${avgKmL.toFixed(1)} km/${lastUnit}` : '—'}
+                    </span>
+                </div>
+                <div class="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
+                    <span class="block text-[10px] font-bold uppercase text-slate-400">Ultimo Prezzo</span>
+                    <span class="block text-sm font-extrabold mt-0.5 text-blue-600 dark:text-blue-400">
+                        ${lastRefuel ? `€ ${Number(lastRefuel.pricePerUnit).toFixed(3)}` : '—'}
+                    </span>
+                </div>
+            `;
+
+            const listEl = document.getElementById('refuels-list');
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-12 px-4 bg-white dark:bg-slate-900 rounded-3xl border border-dashed border-slate-300 dark:border-slate-800">
+                        <div class="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 mx-auto flex items-center justify-center mb-3">
+                            <i data-lucide="fuel" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="text-sm font-bold">Nessun rifornimento registrato</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xs mx-auto">
+                            Tocca il pulsante "+ Rifornimento" in basso per inserire il primo pieno.
+                        </p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(ref => {
+                const car = appState.cars.find(c => c.id === ref.carId) || { name: 'Auto rimossa', color: '#64748b' };
+                const m = metricsMap[ref.id] || {};
+                const unit = getUnitLabel(ref.fuelType);
+                const formattedDate = formatDateIt(ref.date);
+
+                return `
+                    <article class="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-2xs transition hover:border-slate-300 dark:hover:border-slate-700">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-3 h-8 rounded-full shrink-0" style="background-color: ${car.color}"></span>
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-sm font-extrabold">${escapeHtml(car.name)}</span>
+                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                            ${escapeHtml(ref.fuelType)}
+                                        </span>
+                                    </div>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                        ${formattedDate} • <strong class="text-slate-700 dark:text-slate-200">${Number(ref.km).toLocaleString('it-IT')} km</strong>
+                                        ${m.deltaKmFromPrev > 0 ? `<span class="text-emerald-600 dark:text-emerald-400 font-semibold">(+${m.deltaKmFromPrev} km)</span>` : ''}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="text-right">
+                                <span class="block text-base font-extrabold text-slate-900 dark:text-white">€ ${Number(ref.totalCost).toFixed(2)}</span>
+                                <span class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                                    ${Number(ref.quantity).toFixed(2)} ${unit} × €${Number(ref.pricePerUnit).toFixed(3)}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Riga inferiore: Badge Consumo, Pieno/Parziale e Azioni -->
+                        <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                ${m.kmPerUnit ? `
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
+                                        <i data-lucide="gauge" class="w-3.5 h-3.5"></i>
+                                        ${m.kmPerUnit.toFixed(2)} km/${unit}
+                                        <span class="text-[10px] opacity-75">(${m.unitPer100Km.toFixed(1)} ${unit}/100km)</span>
+                                    </span>
+                                ` : `
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[11px] font-semibold">
+                                        ${ref.isFull ? 'Pieno di riferimento' : 'Rabbocco parziale'}
+                                    </span>
+                                `}
+                            </div>
+
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button onclick="openRefuelModal('${ref.id}')" title="Modifica"
+                                    class="p-2 rounded-xl text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 transition">
+                                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="askDeleteRefuel('${ref.id}')" title="Elimina"
+                                    class="p-2 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                        ${ref.notes ? `<p class="mt-2 text-[11px] italic text-slate-500 dark:text-slate-400">"${escapeHtml(ref.notes)}"</p>` : ''}
+                    </article>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        /* =========================================================
+           7. FORM RIFORNIMENTO & CALCOLO BIDIREZIONALE INTELLIGENTE
+        ========================================================= */
+        function openRefuelModal(refuelId = null) {
+            if (appState.cars.length === 0) {
+                showToast('Aggiungi prima almeno un\'automobile!');
+                switchTab('cars');
+                openCarModal();
+                return;
+            }
+
+            const form = document.getElementById('form-refuel');
+            form.reset();
+            editedFieldsOrder = [];
+
+            // Popola select auto
+            const carSelect = document.getElementById('refuel-car');
+            carSelect.innerHTML = appState.cars.map(c =>
+                `<option value="${c.id}">${escapeHtml(c.name)} ${c.plate ? `(${escapeHtml(c.plate)})` : ''}</option>`
+            ).join('');
+
+            if (refuelId) {
+                // Modalità Modifica
+                const ref = appState.refuels.find(r => r.id === refuelId);
+                if (!ref) return;
+
+                document.getElementById('modal-refuel-title').textContent = 'Modifica Rifornimento';
+                document.getElementById('refuel-id').value = ref.id;
+                carSelect.value = ref.carId;
+                document.getElementById('refuel-date').value = ref.date;
+                document.getElementById('refuel-fuel').value = ref.fuelType;
+                document.getElementById('refuel-km').value = ref.km;
+                document.getElementById('refuel-price').value = Number(ref.pricePerUnit).toFixed(3);
+                document.getElementById('refuel-qty').value = Number(ref.quantity).toFixed(2);
+                document.getElementById('refuel-total').value = Number(ref.totalCost).toFixed(2);
+                document.getElementById('refuel-full').checked = ref.isFull !== false;
+                document.getElementById('refuel-notes').value = ref.notes || '';
+                editedFieldsOrder = ['price', 'qty'];
+            } else {
+                // Modalità Nuovo Rifornimento
+                document.getElementById('modal-refuel-title').textContent = 'Nuovo Rifornimento';
+                document.getElementById('refuel-id').value = '';
+                document.getElementById('refuel-date').value = new Date().toISOString().split('T')[0];
+
+                // Preseleziona auto attiva se filtrata
+                if (appState.selectedCarId !== 'all') {
+                    carSelect.value = appState.selectedCarId;
+                }
+                document.getElementById('refuel-full').checked = true;
+                onRefuelCarChange();
+            }
+
+            updateUnitLabels();
+            document.getElementById('modal-refuel').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeRefuelModal() {
+            document.getElementById('modal-refuel').classList.add('hidden');
+        }
+
+        /**
+         * Quando cambia l'auto nel form, imposta automaticamente il suo carburante predefinito
+         * e mostra i km dell'ultimo rifornimento come suggerimento.
+         */
+        function onRefuelCarChange() {
+            const carId = document.getElementById('refuel-car').value;
+            const car = appState.cars.find(c => c.id === carId);
+            if (!car) return;
+
+            document.getElementById('refuel-fuel').value = car.defaultFuel;
+            updateUnitLabels();
+
+            // Trova ultimi km registrati per questa auto
+            const carRefuels = appState.refuels
+                .filter(r => r.carId === carId)
+                .sort((a, b) => b.km - a.km);
+
+            const hintEl = document.getElementById('last-km-hint');
+            if (carRefuels.length > 0) {
+                const lastKm = carRefuels[0].km;
+                hintEl.textContent = `Ultimi: ${Number(lastKm).toLocaleString('it-IT')} km`;
+                document.getElementById('refuel-km').placeholder = `> ${lastKm}`;
+            } else {
+                hintEl.textContent = '';
+                document.getElementById('refuel-km').placeholder = 'Es. 50000';
+            }
+        }
+
+        function updateUnitLabels() {
+            const fuel = document.getElementById('refuel-fuel').value;
+            const unit = getUnitLabel(fuel);
+            document.getElementById('label-price').textContent = `Prezzo (€/${unit})`;
+            document.getElementById('label-qty').textContent = fuel === 'Elettrico' ? 'Energia (kWh)' : (fuel === 'Metano' ? 'Quantità (kg)' : 'Litri (L)');
+        }
+
+        /**
+         * Calcolo Automatico Bidirezionale Intelligente:
+         * Inserendo due valori qualsiasi tra Prezzo, Quantità e Totale, il terzo viene calcolato automaticamente.
+         */
+        function handleSmartCalc(changedField) {
+            if (isAutoCalculating) return;
+            isAutoCalculating = true;
+
+            try {
+                // Aggiorna la coda degli ultimi 2 campi toccati manualmente dall'utente
+                editedFieldsOrder = editedFieldsOrder.filter(f => f !== changedField);
+                editedFieldsOrder.push(changedField);
+                if (editedFieldsOrder.length > 2) {
+                    editedFieldsOrder.shift();
+                }
+
+                const priceEl = document.getElementById('refuel-price');
+                const qtyEl = document.getElementById('refuel-qty');
+                const totalEl = document.getElementById('refuel-total');
+
+                const price = parseFloat(priceEl.value);
+                const qty = parseFloat(qtyEl.value);
+                const total = parseFloat(totalEl.value);
+
+                const hasPrice = !isNaN(price) && price > 0;
+                const hasQty = !isNaN(qty) && qty > 0;
+                const hasTotal = !isNaN(total) && total > 0;
+
+                // Determina quale campo calcolare
+                if (editedFieldsOrder.length === 2) {
+                    const targetField = ['price', 'qty', 'total'].find(f => !editedFieldsOrder.includes(f));
+
+                    if (targetField === 'total' && hasPrice && hasQty) {
+                        totalEl.value = (price * qty).toFixed(2);
+                    } else if (targetField === 'qty' && hasTotal && hasPrice) {
+                        qtyEl.value = (total / price).toFixed(2);
+                    } else if (targetField === 'price' && hasTotal && hasQty) {
+                        priceEl.value = (total / qty).toFixed(3);
+                    }
+                } else if (editedFieldsOrder.length === 1) {
+                    // Se un altro campo aveva già un valore preesistente
+                    if (changedField === 'price') {
+                        if (hasPrice && hasQty) totalEl.value = (price * qty).toFixed(2);
+                        else if (hasPrice && hasTotal) qtyEl.value = (total / price).toFixed(2);
+                    } else if (changedField === 'qty') {
+                        if (hasQty && hasPrice) totalEl.value = (price * qty).toFixed(2);
+                        else if (hasQty && hasTotal) priceEl.value = (total / qty).toFixed(3);
+                    } else if (changedField === 'total') {
+                        if (hasTotal && hasPrice) qtyEl.value = (total / price).toFixed(2);
+                        else if (hasTotal && hasQty) priceEl.value = (total / qty).toFixed(3);
+                    }
+                }
+            } finally {
+                isAutoCalculating = false;
+            }
+        }
+
+        function clearCalcFields() {
+            document.getElementById('refuel-price').value = '';
+            document.getElementById('refuel-qty').value = '';
+            document.getElementById('refuel-total').value = '';
+            editedFieldsOrder = [];
+        }
+
+        function saveRefuel(e) {
+            e.preventDefault();
+
+            const id = document.getElementById('refuel-id').value;
+            const carId = document.getElementById('refuel-car').value;
+            const date = document.getElementById('refuel-date').value;
+            const fuelType = document.getElementById('refuel-fuel').value;
+            const km = parseInt(document.getElementById('refuel-km').value, 10);
+            const pricePerUnit = parseFloat(document.getElementById('refuel-price').value);
+            const quantity = parseFloat(document.getElementById('refuel-qty').value);
+            const totalCost = parseFloat(document.getElementById('refuel-total').value);
+            const isFull = document.getElementById('refuel-full').checked;
+            const notes = document.getElementById('refuel-notes').value.trim();
+
+            if (isNaN(km) || isNaN(pricePerUnit) || isNaN(quantity) || isNaN(totalCost)) {
+                showToast('Compila tutti i campi numerici correttamente');
+                return;
+            }
+
+            const payload = {
+                id: id || 'ref-' + Date.now(),
+                carId,
+                date,
+                fuelType,
+                km,
+                pricePerUnit: Number(pricePerUnit.toFixed(3)),
+                quantity: Number(quantity.toFixed(2)),
+                totalCost: Number(totalCost.toFixed(2)),
+                isFull,
+                notes
+            };
+
+            if (id) {
+                const idx = appState.refuels.findIndex(r => r.id === id);
+                if (idx !== -1) appState.refuels[idx] = payload;
+                showToast('Rifornimento aggiornato');
+            } else {
+                appState.refuels.push(payload);
+                showToast('Rifornimento salvato!');
+            }
+
+            saveState();
+            closeRefuelModal();
+            renderRefuelsView();
+            if (appState.currentTab === 'stats') renderStats();
+        }
+
+        function askDeleteRefuel(id) {
+            showDialog(
+                'Elimina Rifornimento',
+                'Sei sicuro di voler eliminare definitivamente questo rifornimento? I consumi successivi verranno ricalcolati automaticamente.',
+                [
+                    { label: 'Annulla', primary: false, action: closeDialog },
+                    {
+                        label: 'Elimina',
+                        danger: true,
+                        action: () => {
+                            appState.refuels = appState.refuels.filter(r => r.id !== id);
+                            saveState();
+                            closeDialog();
+                            renderRefuelsView();
+                            if (appState.currentTab === 'stats') renderStats();
+                            showToast('Rifornimento eliminato');
+                        }
+                    }
+                ]
+            );
+        }
+
+        /* =========================================================
+           8. TAB 2: STATISTICHE AVANZATE & GRAFICI INTERATTIVI
+        ========================================================= */
+        function setStatsPeriod(period) {
+            appState.statsPeriod = period;
+            saveState();
+
+            // Aggiorna stile bottoni periodo
+            document.querySelectorAll('.period-btn').forEach(btn => {
+                const active = btn.dataset.period === period;
+                if (active) {
+                    btn.className = 'period-btn py-2 px-1 rounded-xl text-[11px] font-bold transition bg-blue-600 text-white shadow-xs';
+                } else {
+                    btn.className = 'period-btn py-2 px-1 rounded-xl text-[11px] font-semibold transition bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+                }
+            });
+
+            const customDiv = document.getElementById('custom-date-range');
+            if (period === 'custom') {
+                customDiv.classList.remove('hidden');
+                customDiv.classList.add('grid');
+                if (!document.getElementById('stats-date-from').value) {
+                    const d = new Date();
+                    d.setMonth(d.getMonth() - 3);
+                    document.getElementById('stats-date-from').value = d.toISOString().split('T')[0];
+                    document.getElementById('stats-date-to').value = new Date().toISOString().split('T')[0];
+                }
+            } else {
+                customDiv.classList.add('hidden');
+                customDiv.classList.remove('grid');
+            }
+
+            renderStats();
+        }
+
+        function getFilteredRefuelsForStats() {
+            const now = new Date();
+            let fromDate = null;
+            let toDate = new Date('2099-12-31');
+
+            if (appState.statsPeriod === '30d') {
+                fromDate = new Date(now);
+                fromDate.setDate(now.getDate() - 30);
+            } else if (appState.statsPeriod === '3m') {
+                fromDate = new Date(now);
+                fromDate.setMonth(now.getMonth() - 3);
+            } else if (appState.statsPeriod === 'year') {
+                fromDate = new Date(now.getFullYear(), 0, 1);
+            } else if (appState.statsPeriod === 'custom') {
+                const f = document.getElementById('stats-date-from').value;
+                const t = document.getElementById('stats-date-to').value;
+                if (f) fromDate = new Date(f);
+                if (t) toDate = new Date(t + 'T23:59:59');
+            }
+
+            return appState.refuels
+                .filter(r => {
+                    if (appState.selectedCarId !== 'all' && r.carId !== appState.selectedCarId) return false;
+                    const rDate = new Date(r.date);
+                    if (fromDate && rDate < fromDate) return false;
+                    if (toDate && rDate > toDate) return false;
+                    return true;
+                })
+                .sort((a, b) => a.date.localeCompare(b.date));
+        }
+
+        function renderStats() {
+            // Sincronizza UI bottoni periodo
+            document.querySelectorAll('.period-btn').forEach(btn => {
+                const active = btn.dataset.period === appState.statsPeriod;
+                btn.className = active
+                    ? 'period-btn py-2 px-1 rounded-xl text-[11px] font-bold transition bg-blue-600 text-white shadow-xs'
+                    : 'period-btn py-2 px-1 rounded-xl text-[11px] font-semibold transition bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+            });
+
+            const metricsMap = computeRefuelMetrics();
+            const filtered = getFilteredRefuelsForStats();
+
+            // Calcolo KPI
+            const totalSpent = filtered.reduce((acc, r) => acc + Number(r.totalCost), 0);
+            const totalQty = filtered.reduce((acc, r) => acc + Number(r.quantity), 0);
+            const avgSpend = filtered.length > 0 ? totalSpent / filtered.length : 0;
+            const avgPrice = totalQty > 0 ? totalSpent / totalQty : 0;
+
+            // Km percorsi nel periodo (somma deltaKmFromPrev dei rifornimenti nel periodo)
+            const totalKmDriven = filtered.reduce((acc, r) => acc + (metricsMap[r.id]?.deltaKmFromPrev || 0), 0);
+            const costPerKm = totalKmDriven > 0 ? totalSpent / totalKmDriven : 0;
+
+            // Consumo medio (km/L) e L/100km
+            const consumptionPoints = filtered.filter(r => metricsMap[r.id]?.kmPerUnit !== null && metricsMap[r.id]?.kmPerUnit !== undefined);
+            const avgKmL = consumptionPoints.length > 0
+                ? consumptionPoints.reduce((acc, r) => acc + metricsMap[r.id].kmPerUnit, 0) / consumptionPoints.length
+                : null;
+            const avgL100Km = avgKmL && avgKmL > 0 ? (100 / avgKmL) : null;
+
+            const kpiHtml = `
+                <!-- KPI 1: Consumo Medio -->
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Consumo Medio</span>
+                        <i data-lucide="gauge" class="w-4 h-4 text-emerald-500"></i>
+                    </div>
+                    <p class="text-xl font-extrabold mt-1.5 text-emerald-600 dark:text-emerald-400">
+                        ${avgKmL ? `${avgKmL.toFixed(2)} <span class="text-xs font-bold">km/L</span>` : '—'}
+                    </p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        ${avgL100Km ? `Pari a ${avgL100Km.toFixed(1)} L/100km` : 'Servono almeno 2 pieni'}
+                    </p>
+                </div>
+
+                <!-- KPI 2: Spesa Totale -->
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Spesa Totale</span>
+                        <i data-lucide="wallet" class="w-4 h-4 text-blue-500"></i>
+                    </div>
+                    <p class="text-xl font-extrabold mt-1.5 text-slate-900 dark:text-white">
+                        € ${totalSpent.toFixed(2)}
+                    </p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        ${totalQty.toFixed(1)} L in ${filtered.length} rifornimenti
+                    </p>
+                </div>
+
+                <!-- KPI 3: Spesa Media & Costo al km -->
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Spesa Media</span>
+                        <i data-lucide="receipt" class="w-4 h-4 text-indigo-500"></i>
+                    </div>
+                    <p class="text-xl font-extrabold mt-1.5 text-slate-900 dark:text-white">
+                        € ${avgSpend.toFixed(2)}
+                    </p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        ${costPerKm > 0 ? `Costo: € ${costPerKm.toFixed(3)} / km` : 'A rifornimento'}
+                    </p>
+                </div>
+
+                <!-- KPI 4: Prezzo Medio & Km Percorsi -->
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Prezzo & Distanza</span>
+                        <i data-lucide="route" class="w-4 h-4 text-amber-500"></i>
+                    </div>
+                    <p class="text-xl font-extrabold mt-1.5 text-slate-900 dark:text-white">
+                        ${avgPrice > 0 ? `€ ${avgPrice.toFixed(3)}<span class="text-xs font-bold">/L</span>` : '—'}
+                    </p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        ${totalKmDriven > 0 ? `${totalKmDriven.toLocaleString('it-IT')} km percorsi` : 'Prezzo medio pagato'}
+                    </p>
+                </div>
+            `;
+
+            document.getElementById('stats-kpi-grid').innerHTML = kpiHtml;
+            lucide.createIcons();
+
+            renderCharts(filtered, metricsMap);
+        }
+
+        function renderCharts(filtered, metricsMap) {
+            const isDark = document.documentElement.classList.contains('dark');
+            const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(148, 163, 184, 0.2)';
+            const textColor = isDark ? '#94a3b8' : '#64748b';
+
+            Chart.defaults.color = textColor;
+            Chart.defaults.font.family = "'Inter', sans-serif";
+            Chart.defaults.font.size = 11;
+
+            // --- GRAFICO 1: CONSUMO (km/L) ---
+            const consData = filtered.filter(r => metricsMap[r.id]?.kmPerUnit);
+            const consLabels = consData.map(r => formatDateShort(r.date));
+            const consValues = consData.map(r => Number(metricsMap[r.id].kmPerUnit.toFixed(2)));
+
+            if (chartConsumptionInstance) chartConsumptionInstance.destroy();
+            chartConsumptionInstance = new Chart(document.getElementById('chart-consumption'), {
+                type: 'line',
+                data: {
+                    labels: consLabels,
+                    datasets: [{
+                        label: 'Consumo (km/L)',
+                        data: consValues,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                        borderWidth: 2.5,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#10b981',
+                        fill: true,
+                        tension: 0.35
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: { grid: { color: gridColor }, beginAtZero: false }
+                    }
+                }
+            });
+
+            // --- GRAFICO 2: SPESA MENSILE ---
+            const monthlyMap = {};
+            filtered.forEach(r => {
+                const ym = r.date.slice(0, 7); // YYYY-MM
+                monthlyMap[ym] = (monthlyMap[ym] || 0) + Number(r.totalCost);
+            });
+            const sortedMonths = Object.keys(monthlyMap).sort();
+            const monthLabels = sortedMonths.map(ym => {
+                const [y, m] = ym.split('-');
+                const names = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
+                return `${names[parseInt(m, 10) - 1]} ${y.slice(2)}`;
+            });
+            const monthValues = sortedMonths.map(ym => Number(monthlyMap[ym].toFixed(2)));
+
+            if (chartMonthlyInstance) chartMonthlyInstance.destroy();
+            chartMonthlyInstance = new Chart(document.getElementById('chart-monthly-spend'), {
+                type: 'bar',
+                data: {
+                    labels: monthLabels,
+                    datasets: [{
+                        label: 'Spesa (€)',
+                        data: monthValues,
+                        backgroundColor: '#2563eb',
+                        borderRadius: 8,
+                        maxBarThickness: 36
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: { grid: { color: gridColor }, beginAtZero: true }
+                    }
+                }
+            });
+
+            // --- GRAFICO 3: ANDAMENTO PREZZO AL LITRO ---
+            const priceLabels = filtered.map(r => formatDateShort(r.date));
+            const priceValues = filtered.map(r => Number(r.pricePerUnit));
+
+            if (chartPriceInstance) chartPriceInstance.destroy();
+            chartPriceInstance = new Chart(document.getElementById('chart-fuel-price'), {
+                type: 'line',
+                data: {
+                    labels: priceLabels,
+                    datasets: [{
+                        label: 'Prezzo (€)',
+                        data: priceValues,
+                        borderColor: '#f59e0b',
+                        backgroundColor: 'rgba(245, 158, 11, 0.12)',
+                        borderWidth: 2.5,
+                        pointRadius: 3.5,
+                        pointBackgroundColor: '#f59e0b',
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: { grid: { color: gridColor } }
+                    }
+                }
+            });
+        }
+
+        /* =========================================================
+           9. TAB 3: GESTIONE MULTI-AUTO & BACKUP / EXPORT
+        ========================================================= */
+        function renderCarsView() {
+            const listEl = document.getElementById('cars-list');
+            if (appState.cars.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-8 px-4 bg-white dark:bg-slate-900 rounded-3xl border border-dashed border-slate-300 dark:border-slate-800">
+                        <p class="text-xs text-slate-500">Nessuna automobile configurata. Aggiungine una per iniziare!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = appState.cars.map(car => {
+                const carRefuels = appState.refuels.filter(r => r.carId === car.id);
+                const maxKm = carRefuels.length > 0 ? Math.max(...carRefuels.map(r => Number(r.km))) : null;
+
+                return `
+                    <div class="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-2xs flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-2xl text-white flex items-center justify-center shrink-0 shadow-xs" style="background-color: ${car.color}">
+                                <i data-lucide="car" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h3 class="text-sm font-extrabold">${escapeHtml(car.name)}</h3>
+                                    ${car.plate ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 uppercase">${escapeHtml(car.plate)}</span>` : ''}
+                                </div>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                    Carburante: <strong class="text-slate-700 dark:text-slate-200">${escapeHtml(car.defaultFuel)}</strong>
+                                    ${maxKm ? ` • ${maxKm.toLocaleString('it-IT')} km` : ''}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1">
+                            <button onclick="openCarModal('${car.id}')" title="Modifica auto"
+                                class="p-2.5 rounded-xl text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 transition">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="askDeleteCar('${car.id}')" title="Elimina auto"
+                                class="p-2.5 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function openCarModal(carId = null) {
+            const form = document.getElementById('form-car');
+            form.reset();
+
+            let selectedColor = CAR_COLORS[0];
+
+            if (carId) {
+                const car = appState.cars.find(c => c.id === carId);
+                if (!car) return;
+                document.getElementById('modal-car-title').textContent = 'Modifica Automobile';
+                document.getElementById('car-id').value = car.id;
+                document.getElementById('car-name').value = car.name;
+                document.getElementById('car-plate').value = car.plate || '';
+                document.getElementById('car-fuel').value = car.defaultFuel;
+                selectedColor = car.color || CAR_COLORS[0];
+            } else {
+                document.getElementById('modal-car-title').textContent = 'Nuova Automobile';
+                document.getElementById('car-id').value = '';
+                selectedColor = CAR_COLORS[appState.cars.length % CAR_COLORS.length];
+            }
+
+            renderColorPicker(selectedColor);
+            document.getElementById('modal-car').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function renderColorPicker(activeColor) {
+            document.getElementById('car-color').value = activeColor;
+            document.getElementById('car-color-picker').innerHTML = CAR_COLORS.map(c => `
+                <button type="button" onclick="renderColorPicker('${c}')"
+                    class="w-8 h-8 rounded-full transition transform ${c === activeColor ? 'scale-115 ring-2 ring-offset-2 ring-slate-900 dark:ring-white dark:ring-offset-slate-900' : 'opacity-80 hover:opacity-100'}"
+                    style="background-color: ${c}">
+                </button>
+            `).join('');
+        }
+
+        function closeCarModal() {
+            document.getElementById('modal-car').classList.add('hidden');
+        }
+
+        function saveCar(e) {
+            e.preventDefault();
+            const id = document.getElementById('car-id').value;
+            const name = document.getElementById('car-name').value.trim();
+            const plate = document.getElementById('car-plate').value.trim().toUpperCase();
+            const defaultFuel = document.getElementById('car-fuel').value;
+            const color = document.getElementById('car-color').value;
+
+            if (!name) return;
+
+            if (id) {
+                const idx = appState.cars.findIndex(c => c.id === id);
+                if (idx !== -1) {
+                    appState.cars[idx] = { ...appState.cars[idx], name, plate, defaultFuel, color };
+                }
+                showToast('Automobile aggiornata');
+            } else {
+                appState.cars.push({
+                    id: 'car-' + Date.now(),
+                    name,
+                    plate,
+                    defaultFuel,
+                    color
+                });
+                showToast('Automobile aggiunta!');
+            }
+
+            saveState();
+            closeCarModal();
+            renderCarFilterBar();
+            renderCarsView();
+        }
+
+        function askDeleteCar(carId) {
+            const car = appState.cars.find(c => c.id === carId);
+            if (!car) return;
+            const count = appState.refuels.filter(r => r.carId === carId).length;
+
+            showDialog(
+                `Elimina ${car.name}`,
+                `Vuoi eliminare questa automobile${count > 0 ? ` e tutti i suoi ${count} rifornimenti collegati` : ''}? L'operazione non è reversibile.`,
+                [
+                    { label: 'Annulla', primary: false, action: closeDialog },
+                    {
+                        label: 'Elimina Tutto',
+                        danger: true,
+                        action: () => {
+                            appState.cars = appState.cars.filter(c => c.id !== carId);
+                            appState.refuels = appState.refuels.filter(r => r.carId !== carId);
+                            if (appState.selectedCarId === carId) appState.selectedCarId = 'all';
+                            saveState();
+                            closeDialog();
+                            renderCarFilterBar();
+                            renderCarsView();
+                            showToast('Automobile eliminata');
+                        }
+                    }
+                ]
+            );
+        }
+
+        /* =========================================================
+           10. ESPORTAZIONE JSON / CSV & RESET DATI DEMO
+        ========================================================= */
+        function exportJSON() {
+            const backup = {
+                exportedAt: new Date().toISOString(),
+                app: 'Carburante Famiglia',
+                cars: appState.cars,
+                refuels: appState.refuels
+            };
+            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+            downloadBlob(blob, `carburante-backup-${new Date().toISOString().split('T')[0]}.json`);
+            showToast('Backup JSON scaricato');
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!Array.isArray(parsed.cars) || !Array.isArray(parsed.refuels)) {
+                        throw new Error('Formato file non valido');
+                    }
+                    appState.cars = parsed.cars;
+                    appState.refuels = parsed.refuels;
+                    appState.selectedCarId = 'all';
+                    saveState();
+                    renderCarFilterBar();
+                    renderCarsView();
+                    showToast('Backup ripristinato con successo!');
+                } catch (err) {
+                    showToast('Errore: file JSON non valido');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function exportCSV() {
+            const metricsMap = computeRefuelMetrics();
+            const headers = ['Data', 'Automobile', 'Targa', 'Carburante', 'Chilometri', 'Km Percorsi', 'Quantita', 'Prezzo Unitario (€)', 'Spesa Totale (€)', 'Pieno Completo', 'Consumo (km/L)', 'Note'];
+
+            const rows = [...appState.refuels]
+                .sort((a, b) => b.date.localeCompare(a.date))
+                .map(r => {
+                    const car = appState.cars.find(c => c.id === r.carId) || { name: 'Sconosciuta', plate: '' };
+                    const m = metricsMap[r.id] || {};
+                    return [
+                        r.date,
+                        `"${car.name.replace(/"/g, '""')}"`,
+                        `"${(car.plate || '').replace(/"/g, '""')}"`,
+                        r.fuelType,
+                        r.km,
+                        m.deltaKmFromPrev || 0,
+                        Number(r.quantity).toFixed(2).replace('.', ','),
+                        Number(r.pricePerUnit).toFixed(3).replace('.', ','),
+                        Number(r.totalCost).toFixed(2).replace('.', ','),
+                        r.isFull ? 'Si' : 'No',
+                        m.kmPerUnit ? m.kmPerUnit.toFixed(2).replace('.', ',') : '',
+                        `"${(r.notes || '').replace(/"/g, '""')}"`
+                    ].join(';');
+                });
+
+            const csvContent = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            downloadBlob(blob, `rifornimenti-famiglia-${new Date().toISOString().split('T')[0]}.csv`);
+            showToast('File CSV (Excel) scaricato');
+        }
+
+        function downloadBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function askResetDemoData() {
+            showDialog(
+                'Svuota dati demo / Azzera tutto',
+                'Vuoi cancellare tutti i rifornimenti e le auto attuali per iniziare da zero con un archivio vuoto?',
+                [
+                    { label: 'Annulla', primary: false, action: closeDialog },
+                    {
+                        label: 'Azzera Tutto',
+                        danger: true,
+                        action: () => {
+                            appState.cars = [];
+                            appState.refuels = [];
+                            appState.selectedCarId = 'all';
+                            saveState();
+                            closeDialog();
+                            renderCarFilterBar();
+                            renderCarsView();
+                            showToast('Archivio azzerato. Aggiungi la tua prima auto!');
+                        }
+                    }
+                ]
+            );
+        }
+
+        /* =========================================================
+           11. UTILITÀ UI (DIALOGHI CUSTOM, TOAST, FORMATTAZIONE)
+        ========================================================= */
+        function showDialog(title, message, buttons) {
+            document.getElementById('dialog-title').textContent = title;
+            document.getElementById('dialog-message').innerHTML = escapeHtml(message).replace(/\n/g, '<br>');
+
+            const actionsEl = document.getElementById('dialog-actions');
+            actionsEl.innerHTML = '';
+
+            buttons.forEach(btn => {
+                const b = document.createElement('button');
+                b.textContent = btn.label;
+                b.onclick = btn.action;
+                if (btn.danger) {
+                    b.className = 'px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition';
+                } else if (btn.primary) {
+                    b.className = 'px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition';
+                } else {
+                    b.className = 'px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold transition';
+                }
+                actionsEl.appendChild(b);
+            });
+
+            document.getElementById('modal-dialog').classList.remove('hidden');
+        }
+
+        function closeDialog() {
+            document.getElementById('modal-dialog').classList.add('hidden');
+        }
+
+        let toastTimeout = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2600);
+        }
+
+        function formatDateIt(isoDate) {
+            if (!isoDate) return '';
+            const [y, m, d] = isoDate.split('-');
+            const months = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+            return `${parseInt(d, 10)} ${months[parseInt(m, 10) - 1]} ${y}`;
+        }
+
+        function formatDateShort(isoDate) {
+            if (!isoDate) return '';
+            const [, m, d] = isoDate.split('-');
+            return `${d}/${m}`;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        /* =========================================================
+           12. INIZIALIZZAZIONE AL CARICAMENTO
+        ========================================================= */
+        window.addEventListener('DOMContentLoaded', () => {
+            setupInlineManifest();
+            loadState();
+            applyTheme();
+            renderCarFilterBar();
+            switchTab('refuels');
+            lucide.createIcons();
+        });
+    </script>
+
+    <!-- Stile minimo per nascondere scrollbar orizzontale sui chip e animazione bottom sheet -->
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0.7; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up { animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
+    </style>
+</body>
+</html>
